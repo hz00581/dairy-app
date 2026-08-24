@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Dairy Manager</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{font-family:Arial,sans-serif;background:#f2f2f7;color:#1a1a1a;font-size:16px;overflow-x:hidden;}
+.screen{display:none;min-height:100vh;flex-direction:column;}
+.screen.active{display:flex;}
+
+/* HEADERS */
+.hdr{color:#fff;padding:16px;text-align:center;position:sticky;top:0;z-index:50;box-shadow:0 2px 8px rgba(0,0,0,.2);}
+.hdr h1{font-size:20px;font-weight:900;}
+.hdr p{font-size:11px;opacity:.85;margin-top:3px;letter-spacing:1px;text-transform:uppercase;}
+.hdr-row{display:flex;align-items:center;padding:12px 14px;color:#fff;position:sticky;top:0;z-index:50;box-shadow:0 2px 8px rgba(0,0,0,.2);}
+.hdr-back{background:rgba(255,255,255,.2);border:none;color:#fff;padding:8px 14px;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;}
+.hdr-title{flex:1;text-align:center;font-size:18px;font-weight:900;}
+.hdr-action{background:rgba(255,255,255,.2);border:none;color:#fff;padding:8px 14px;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;}
+
+/* HOME */
+.home-content{padding:14px 12px 20px;flex:1;}
+.shop-box{background:#fff;border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.07);}
+.shop-box label{font-size:12px;font-weight:700;color:#999;letter-spacing:1px;text-transform:uppercase;display:block;margin-bottom:8px;}
+.shop-box input{width:100%;padding:12px;font-size:17px;font-weight:700;border:2px solid #eee;border-radius:12px;outline:none;font-family:Arial;}
+.shop-box input:focus{border-color:#25D366;}
+.home-label{font-size:12px;font-weight:700;letter-spacing:1.5px;color:#999;text-transform:uppercase;margin:16px 0 10px;}
+.company-card{background:#fff;border-radius:18px;padding:18px;margin-bottom:12px;display:flex;align-items:center;gap:14px;box-shadow:0 2px 8px rgba(0,0,0,.08);cursor:pointer;border-left:6px solid #ccc;}
+.company-card:active{transform:scale(.98);}
+.cc-logo{width:52px;height:52px;border-radius:12px;object-fit:cover;flex-shrink:0;background:#f0f0f0;display:flex;align-items:center;justify-content:center;font-size:24px;overflow:hidden;}
+.cc-logo img{width:100%;height:100%;object-fit:cover;}
+.cc-info{flex:1;}
+.cc-name{font-size:18px;font-weight:900;}
+.cc-sub{font-size:13px;color:#888;margin-top:3px;}
+.cc-arrow{font-size:22px;color:#ccc;font-weight:700;}
+.add-company-btn{width:100%;padding:20px;background:#fff;border:3px dashed #aaa;border-radius:18px;color:#666;font-size:17px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:12px;margin-top:6px;}
+
+/* TABS */
+.tabs{display:flex;background:#fff;border-bottom:2px solid #eee;position:sticky;top:56px;z-index:40;flex-shrink:0;}
+.tab{flex:1;padding:14px;font-size:15px;font-weight:700;border:none;background:transparent;color:#999;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;}
+.tab.on{color:var(--cc);border-bottom-color:var(--cc);}
+
+/* ORDER TAB */
+.tab-content{display:none;flex-direction:column;padding:12px 12px 150px;}
+.tab-content.on{display:flex;}
+.order-top{display:flex;gap:10px;margin-bottom:14px;}
+.add-btn{flex:1;padding:18px;background:#fff;border:3px dashed var(--cc);border-radius:16px;color:var(--cc);font-size:17px;font-weight:900;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;}
+.scan-btn{padding:18px;background:var(--cc);color:#fff;border:none;border-radius:16px;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;width:60px;}
+.plus{width:36px;height:36px;background:var(--cc);color:#fff;border-radius:50%;font-size:24px;font-weight:900;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.sec-lbl{font-size:12px;font-weight:700;letter-spacing:1px;color:#999;text-transform:uppercase;margin:10px 0 8px;}
+.no-item{text-align:center;color:#bbb;font-size:16px;padding:20px 0;}
+.oitem{background:#fff;border-radius:14px;padding:14px;margin-bottom:8px;display:flex;align-items:center;gap:10px;border-left:5px solid var(--cc);}
+.oname{flex:1;}
+.oname .n{font-size:15px;font-weight:700;line-height:1.3;}
+.oname .i{font-size:13px;color:#888;margin-top:2px;}
+.ototal{font-size:15px;font-weight:900;color:var(--cc);white-space:nowrap;text-align:right;}
+.odel{width:38px;height:38px;background:#ffebee;border:none;border-radius:50%;color:#e53935;font-size:18px;cursor:pointer;flex-shrink:0;}
+
+/* RUNNING TOTAL */
+.running-total{background:var(--cc);color:#fff;border-radius:14px;padding:14px 16px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;}
+.rt-label{font-size:13px;opacity:.85;}
+.rt-amount{font-size:20px;font-weight:900;}
+
+/* BOTTOM BAR */
+.bottom{position:fixed;bottom:0;left:0;right:0;background:#fff;padding:10px 12px 20px;box-shadow:0 -2px 10px rgba(0,0,0,.1);z-index:40;}
+.btn-r1{display:flex;gap:8px;margin-bottom:8px;}
+.btn-r2{display:flex;gap:8px;}
+.rbtn{padding:14px 16px;background:#ffebee;color:#e53935;border:none;border-radius:14px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;}
+.receipt-btn{flex:1;padding:14px;color:#fff;border:none;border-radius:14px;font-size:14px;font-weight:700;cursor:pointer;background:var(--cc);}
+.order-btn{flex:1;padding:14px;background:#25D366;color:#fff;border:none;border-radius:14px;font-size:14px;font-weight:800;cursor:pointer;}
+
+/* INVENTORY */
+.inv-content{padding:12px 12px 30px;}
+.cat-block{background:#fff;border-radius:16px;margin-bottom:12px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.07);}
+.cat-hdr{display:flex;align-items:center;padding:13px 14px;color:#fff;background:var(--cc);}
+.cat-hdr-name{flex:1;font-size:15px;font-weight:900;}
+.cat-btn{background:rgba(255,255,255,.25);border:none;color:#fff;padding:6px 10px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;margin-left:4px;}
+.subcat-hdr{background:#f5f5f5;padding:10px 16px;display:flex;align-items:center;border-bottom:1px solid #eee;}
+.subcat-name{flex:1;font-size:13px;font-weight:700;color:#555;text-transform:uppercase;letter-spacing:.5px;}
+.prod-row{display:flex;align-items:center;padding:12px 16px;border-bottom:1px solid #f5f5f5;gap:8px;}
+.prod-row:last-child{border-bottom:none;}
+.prod-name{font-size:14px;font-weight:700;}
+.prod-rates{font-size:12px;color:#888;margin-top:2px;}
+.prod-edit{background:#f0f0f0;border:none;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;color:#444;cursor:pointer;}
+.prod-del{background:#ffebee;border:none;border-radius:8px;padding:6px 8px;font-size:12px;color:#e53935;cursor:pointer;}
+.add-row{padding:10px 14px;border-top:1px dashed #eee;}
+.add-row-btn{width:100%;padding:9px;background:#f9f9f9;border:1.5px dashed var(--cc);border-radius:10px;color:var(--cc);font-size:13px;font-weight:700;cursor:pointer;}
+.add-cat-btn{width:100%;padding:18px;background:#fff;border:2.5px dashed #bbb;border-radius:16px;color:#666;font-size:16px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;}
+
+/* OVERLAYS */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;}
+.overlay.on{display:flex;align-items:flex-end;}
+.sheet{background:#fff;border-radius:24px 24px 0 0;width:100%;max-height:88vh;display:flex;flex-direction:column;animation:up .25s ease;overflow:hidden;}
+@keyframes up{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.sh-handle{padding:12px 0 4px;text-align:center;flex-shrink:0;}
+.sh-handle span{display:inline-block;width:44px;height:5px;background:#ddd;border-radius:3px;}
+.sh-hdr{display:flex;align-items:center;padding:10px 14px 12px;border-bottom:2px solid #eee;flex-shrink:0;gap:8px;}
+.sh-title{flex:1;text-align:center;font-size:18px;font-weight:900;color:var(--cc);}
+.sh-back{padding:9px 14px;background:#f2f2f2;border:none;border-radius:10px;font-size:15px;font-weight:700;color:#555;cursor:pointer;}
+.sh-close{padding:9px 14px;background:#ffebee;border:none;border-radius:10px;font-size:15px;font-weight:700;color:#e53935;cursor:pointer;}
+.sh-body{overflow-y:auto;flex:1;}
+
+/* CAT MODAL */
+.crow{padding:20px;font-size:18px;font-weight:700;border-bottom:2px solid #f5f5f5;display:flex;align-items:center;gap:14px;cursor:pointer;}
+.crow:active{background:#f9f9f9;}
+.carr{margin-left:auto;color:#ccc;font-size:22px;}
+.subwrap{padding:10px 14px 16px;}
+.gtitle{font-size:12px;font-weight:900;letter-spacing:1.5px;color:var(--cc);text-transform:uppercase;padding:12px 2px 8px;}
+.srow{display:flex;align-items:center;padding:14px 4px;border-bottom:2px solid #f0f0f0;gap:8px;}
+.srow:last-child{border-bottom:none;}
+.sleft{flex:1;}
+.sname{font-size:17px;font-weight:700;}
+.srate-info{font-size:13px;color:#888;margin-top:2px;}
+.qwrap{display:flex;align-items:center;gap:6px;flex-shrink:0;}
+.qm,.qp{width:44px;height:44px;border-radius:50%;border:none;font-size:26px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.qm{background:#ffebee;color:#e53935;}
+.qp{background:#e8f5e9;color:#2e7d32;}
+.qm:active,.qp:active{transform:scale(.82);}
+.qn{width:50px;text-align:center;font-size:18px;font-weight:900;border:2.5px solid #ddd;border-radius:10px;padding:7px 2px;outline:none;font-family:Arial;}
+.qn:focus{border-color:var(--cc);}
+.unit-sel{padding:7px 4px;font-size:14px;font-weight:700;border:2px solid #ddd;border-radius:10px;outline:none;background:#fff;color:#333;cursor:pointer;-webkit-appearance:none;text-align:center;}
+.unit-sel:focus{border-color:var(--cc);}
+.addbtn{width:100%;padding:18px;color:#fff;border:none;border-radius:14px;font-size:18px;font-weight:900;cursor:pointer;margin-top:14px;background:var(--cc);}
+
+/* PREVIEW MODAL */
+.prev-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;}
+.prev-overlay.on{display:flex;align-items:flex-end;}
+.prev-sheet{background:#ECE5DD;border-radius:24px 24px 0 0;width:100%;max-height:90vh;display:flex;flex-direction:column;padding:16px;gap:10px;animation:up .25s ease;}
+.prev-handle{text-align:center;margin-bottom:2px;}
+.prev-handle span{display:inline-block;width:44px;height:5px;background:#ccc;border-radius:3px;}
+.prev-title{font-size:16px;font-weight:900;color:#128C7E;text-align:center;}
+.prev-bubble{background:#fff;border-radius:14px;padding:16px;white-space:pre-wrap;font-size:14px;line-height:1.8;font-family:monospace;overflow-y:auto;flex:1;box-shadow:0 1px 4px rgba(0,0,0,.1);}
+.prev-copy{width:100%;padding:15px;background:#25D366;color:#fff;border:none;border-radius:14px;font-size:16px;font-weight:900;cursor:pointer;}
+.prev-copy.done{background:#128C7E;}
+.prev-wa{width:100%;padding:13px;background:#075E54;color:#fff;border:none;border-radius:14px;font-size:15px;font-weight:700;cursor:pointer;}
+.prev-close{width:100%;padding:11px;background:#eee;color:#555;border:none;border-radius:14px;font-size:14px;cursor:pointer;}
+.prev-ok{display:none;text-align:center;background:#d4f5e2;color:#128C7E;font-weight:700;padding:10px;border-radius:10px;font-size:14px;}
+
+/* FORMS */
+.form-wrap{padding:16px;}
+.form-group{margin-bottom:14px;}
+.form-group label{font-size:13px;font-weight:700;color:#555;display:block;margin-bottom:6px;}
+.form-group input,.form-group select{width:100%;padding:13px;font-size:16px;border:2px solid #eee;border-radius:12px;outline:none;font-family:Arial;}
+.form-group input:focus,.form-group select:focus{border-color:var(--cc);}
+.color-row{display:flex;gap:8px;align-items:center;}
+.color-row input[type="color"]{width:52px;height:46px;padding:2px;border:2px solid #eee;border-radius:10px;cursor:pointer;flex-shrink:0;}
+.color-row input[type="text"]{flex:1;}
+.logo-preview{width:80px;height:80px;border-radius:14px;object-fit:cover;border:2px solid #eee;display:none;}
+.logo-placeholder{width:80px;height:80px;border-radius:14px;background:#f5f5f5;border:2px dashed #ccc;display:flex;align-items:center;justify-content:center;font-size:32px;cursor:pointer;}
+.logo-upload-row{display:flex;align-items:center;gap:14px;}
+.form-submit{width:100%;padding:16px;color:#fff;border:none;border-radius:14px;font-size:17px;font-weight:900;cursor:pointer;background:var(--cc);margin-top:4px;}
+.form-del{width:100%;padding:14px;background:#ffebee;color:#e53935;border:none;border-radius:14px;font-size:16px;font-weight:700;cursor:pointer;margin-top:8px;}
+
+/* SCANNER */
+.scanner-box{display:flex;flex-direction:column;align-items:center;padding:20px;gap:14px;}
+#scanVideo{width:100%;border-radius:14px;background:#000;max-height:280px;}
+.scan-status{font-size:15px;color:#555;text-align:center;}
+.scan-manual{width:100%;padding:13px;font-size:16px;border:2px solid #eee;border-radius:12px;outline:none;text-align:center;font-family:Arial;}
+.scan-manual:focus{border-color:var(--cc);}
+
+/* TOAST */
+.toast{display:none;position:fixed;bottom:130px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:12px 22px;border-radius:30px;font-size:15px;font-weight:700;z-index:999;white-space:nowrap;}
+</style>
+</head>
+<body>
+
+<!-- ══ SCREEN: HOME ══ -->
+<div class="screen active" id="s-home">
+  <div class="hdr" style="background:linear-gradient(135deg,#37474F,#263238);">
+    <h1>🥛 Dairy Manager</h1>
+    <p>Order • Receipt • Inventory</p>
+  </div>
+  <div class="home-content">
+    <div class="shop-box">
+      <label>🏪 आपकी दुकान का नाम</label>
+      <input type="text" id="shopNameInput" placeholder="जैसे: SHANTI KIRANA">
+    </div>
+    <div class="home-label">Companies</div>
+    <div id="companyList"></div>
+    <div class="add-company-btn" id="addCompanyBtn">
+      <span style="font-size:22px">+</span> New Company Add करें
+    </div>
+  </div>
+</div>
+
+<!-- ══ SCREEN: COMPANY ══ -->
+<div class="screen" id="s-company">
+  <div class="hdr-row" id="compHdr" style="background:#1565C0;">
+    <button class="hdr-back" onclick="goHome()">← Home</button>
+    <span class="hdr-title" id="compTitle">Company</span>
+    <button class="hdr-action" onclick="openEditCompany()">✏️</button>
+  </div>
+  <div class="tabs">
+    <button class="tab on" id="tab-order-btn" onclick="switchTab('order')">📋 Order</button>
+    <button class="tab" id="tab-inv-btn" onclick="switchTab('inv')">📦 Inventory</button>
+  </div>
+
+  <!-- ORDER TAB -->
+  <div class="tab-content on" id="tab-order">
+    <div class="order-top">
+      <div class="add-btn" id="addProductBtn">
+        <span class="plus" id="plusIcon">+</span>
+        <span>Product Add करें</span>
+      </div>
+      <button class="scan-btn" id="scanBtn" title="Barcode Scan">📷</button>
+    </div>
+    <div id="runningTotal" style="display:none;" class="running-total">
+      <div><div class="rt-label">कुल Items</div><div id="rtItems" style="font-size:18px;font-weight:900;">0</div></div>
+      <div style="text-align:right;"><div class="rt-label">Total Amount</div><div class="rt-amount" id="rtAmount">₹0.00</div></div>
+    </div>
+    <div class="sec-lbl">📋 Order List</div>
+    <div id="OL"><div class="no-item">कोई product नहीं जोड़ा</div></div>
+  </div>
+
+  <!-- INVENTORY TAB -->
+  <div class="tab-content" id="tab-inv">
+    <div class="inv-content" id="invContent"></div>
+  </div>
+</div>
+
+<!-- ══ BOTTOM BAR ══ -->
+<div class="bottom" id="orderBottom" style="display:none;">
+  <div class="btn-r1">
+    <button class="rbtn" onclick="resetOrder()">🔄 Reset</button>
+    <button class="receipt-btn" id="rcptBtn" onclick="showMsg('receipt')">🧾 Receipt</button>
+  </div>
+  <div class="btn-r2">
+    <button class="order-btn" onclick="showMsg('order')">📋 Order Message → WhatsApp</button>
+  </div>
+</div>
+
+<div class="toast" id="TT">✅ Copy हो गया!</div>
+
+<!-- ══ MODAL: Category ══ -->
+<div class="overlay" id="catModal" onclick="bgClose(event,'catModal')">
+  <div class="sheet">
+    <div class="sh-handle"><span></span></div>
+    <div class="sh-hdr">
+      <button class="sh-back" id="catBack" onclick="catGoBack()" style="visibility:hidden">← वापस</button>
+      <span class="sh-title" id="catTitle">Category चुनें</span>
+      <button class="sh-close" onclick="closeMod('catModal')">✕</button>
+    </div>
+    <div class="sh-body" id="catBody"></div>
+  </div>
+</div>
+
+<!-- ══ MODAL: Preview ══ -->
+<div class="prev-overlay" id="prevModal" onclick="if(event.target===this)closeMod('prevModal')">
+  <div class="prev-sheet">
+    <div class="prev-handle"><span></span></div>
+    <div class="prev-title" id="prevTitle">📱 Message</div>
+    <div class="prev-bubble" id="prevBubble"></div>
+    <div class="prev-ok" id="prevOk">✅ Copy हो गया! WhatsApp खोलें → Paste करें 👆</div>
+    <button class="prev-copy" id="prevCopyBtn" onclick="doCopy()">📋 Copy करें → WhatsApp</button>
+    <button class="prev-wa" onclick="doWhatsApp()">💬 WhatsApp पर Direct Send करें</button>
+    <button class="prev-close" onclick="closeMod('prevModal')">✕ बंद करें</button>
+  </div>
+</div>
+
+<!-- ══ MODAL: Add/Edit Product ══ -->
+<div class="overlay" id="prodModal" onclick="bgClose(event,'prodModal')">
+  <div class="sheet">
+    <div class="sh-handle"><span></span></div>
+    <div class="sh-hdr">
+      <span class="sh-title" id="prodModalTitle">Product</span>
+      <button class="sh-close" onclick="closeMod('prodModal')">✕</button>
+    </div>
+    <div class="sh-body"><div class="form-wrap">
+      <input type="hidden" id="editProdCatId">
+      <input type="hidden" id="editProdSubId">
+      <input type="hidden" id="editProdId">
+      <div class="form-group"><label>Product नाम</label>
+        <input type="text" id="prodName" placeholder="जैसे: TAZA 500ml"></div>
+      <div class="form-group"><label>Seller Rate ₹</label>
+        <input type="number" id="prodRate" placeholder="0.00" step="0.01"></div>
+      <div class="form-group"><label>MRP ₹ (Maximum Retail Price)</label>
+        <input type="number" id="prodMrp" placeholder="0.00" step="0.01"></div>
+      <div class="form-group"><label>Barcode (optional)</label>
+        <input type="text" id="prodBarcode" placeholder="Barcode number"></div>
+      <button class="form-submit" onclick="saveProd()">✅ Save करें</button>
+      <button class="form-del" id="delProdBtn" onclick="delProd()" style="display:none">🗑️ Delete करें</button>
+    </div></div>
+  </div>
+</div>
+
+<!-- ══ MODAL: Add/Edit SubCategory ══ -->
+<div class="overlay" id="subCatModal" onclick="bgClose(event,'subCatModal')">
+  <div class="sheet">
+    <div class="sh-handle"><span></span></div>
+    <div class="sh-hdr">
+      <span class="sh-title" id="subCatTitle">Sub Category</span>
+      <button class="sh-close" onclick="closeMod('subCatModal')">✕</button>
+    </div>
+    <div class="sh-body"><div class="form-wrap">
+      <input type="hidden" id="editSubCatCid">
+      <input type="hidden" id="editSubCatId">
+      <div class="form-group"><label>Sub Category नाम</label>
+        <input type="text" id="subCatName" placeholder="जैसे: Taza, Gold, Cow Milk"></div>
+      <button class="form-submit" onclick="saveSubCat()">✅ Save करें</button>
+      <button class="form-del" id="delSubCatBtn" onclick="delSubCat()" style="display:none">🗑️ Delete करें</button>
+    </div></div>
+  </div>
+</div>
+
+<!-- ══ MODAL: Add/Edit Category ══ -->
+<div class="overlay" id="catEditModal" onclick="bgClose(event,'catEditModal')">
+  <div class="sheet">
+    <div class="sh-handle"><span></span></div>
+    <div class="sh-hdr">
+      <span class="sh-title" id="catEditTitle">Category</span>
+      <button class="sh-close" onclick="closeMod('catEditModal')">✕</button>
+    </div>
+    <div class="sh-body"><div class="form-wrap">
+      <input type="hidden" id="editCatId">
+      <div class="form-group"><label>Category नाम</label>
+        <input type="text" id="catName" placeholder="जैसे: Milk, Dahi, Lassi"></div>
+      <div class="form-group"><label>Emoji</label>
+        <input type="text" id="catEmoji" placeholder="🥛" maxlength="2"></div>
+      <button class="form-submit" onclick="saveCat()">✅ Save करें</button>
+      <button class="form-del" id="delCatBtn" onclick="delCat()" style="display:none">🗑️ Category Delete करें</button>
+    </div></div>
+  </div>
+</div>
+
+<!-- ══ MODAL: Add/Edit Company ══ -->
+<div class="overlay" id="compModal" onclick="bgClose(event,'compModal')">
+  <div class="sheet">
+    <div class="sh-handle"><span></span></div>
+    <div class="sh-hdr">
+      <span class="sh-title" id="compModalTitle">Company</span>
+      <button class="sh-close" onclick="closeMod('compModal')">✕</button>
+    </div>
+    <div class="sh-body"><div class="form-wrap">
+      <input type="hidden" id="editCompId">
+      <div class="form-group">
+        <label>Company Logo</label>
+        <div class="logo-upload-row">
+          <div class="logo-placeholder" id="logoPlaceholder" onclick="document.getElementById('logoFile').click()">🏢</div>
+          <img class="logo-preview" id="logoPreview" onclick="document.getElementById('logoFile').click()">
+          <input type="file" id="logoFile" accept="image/*" style="display:none" onchange="handleLogo(this)">
+          <div style="flex:1;font-size:13px;color:#888;line-height:1.5;">Logo tap करें<br>Image upload करें<br><small>JPG, PNG, etc.</small></div>
+        </div>
+      </div>
+      <div class="form-group"><label>Company नाम</label>
+        <input type="text" id="compName" placeholder="जैसे: AMUL, NIF"></div>
+      <div class="form-group"><label>Distributor का नाम</label>
+        <input type="text" id="compSub" placeholder="जैसे: Raj Distributor, Sharma Agency"></div>
+      <div class="form-group">
+        <label>Theme Color</label>
+        <div class="color-row">
+          <input type="color" id="compColor" value="#1565C0" oninput="syncColor(this.value)">
+          <input type="text" id="compColorHex" placeholder="#1565C0" maxlength="7" oninput="syncHex(this.value)">
+        </div>
+        <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;" id="colorPresets"></div>
+      </div>
+      <button class="form-submit" onclick="saveComp()">✅ Save करें</button>
+      <button class="form-del" id="delCompBtn" onclick="delComp()" style="display:none">🗑️ Company Delete करें</button>
+    </div></div>
+  </div>
+</div>
+
+<!-- ══ MODAL: Barcode Scanner ══ -->
+<div class="overlay" id="scanModal" onclick="bgClose(event,'scanModal')">
+  <div class="sheet">
+    <div class="sh-handle"><span></span></div>
+    <div class="sh-hdr">
+      <span class="sh-title">📷 Barcode Scan</span>
+      <button class="sh-close" onclick="stopScan()">✕</button>
+    </div>
+    <div class="sh-body">
+      <div class="scanner-box">
+        <video id="scanVideo" autoplay playsinline muted></video>
+        <div class="scan-status" id="scanStatus">📷 Camera खोल रहे हैं...</div>
+        <div style="width:100%;text-align:center;color:#999;font-size:14px;margin:4px 0;">— या manually डालें —</div>
+        <input class="scan-manual" type="text" id="scanManual" placeholder="Barcode number यहाँ डालें" oninput="manualBarcode(this.value)">
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════
+//  DEFAULT DATA
+// ══════════════════════════════
+var DEFAULT = {
+  shopName:'SHANTI KIRANA',
+  companies:[
+    {
+      id:'amul', name:'AMUL', sub:'Raj Distributor', logo:'', color:'#1565C0',
+      cats:[
+        {id:'milk', name:'Milk', emoji:'🥛', subcats:[
+          {id:'taza',  name:'Taza',     items:[
+            {id:'m1',name:'TAZA Rs10',  rate:9.00,  mrp:10,  barcode:''},
+            {id:'m2',name:'TAZA 500ml', rate:27.88, mrp:29,  barcode:''},
+            {id:'m3',name:'TAZA 1Lt',   rate:55.80, mrp:58,  barcode:''}
+          ]},
+          {id:'gold',  name:'Gold',     items:[
+            {id:'m4',name:'Gold 500ml', rate:33.83, mrp:35,  barcode:''},
+            {id:'m5',name:'Gold 1Lt',   rate:65.70, mrp:69,  barcode:''}
+          ]},
+          {id:'shakti',name:'Shakti',   items:[
+            {id:'m6',name:'Shakti 500ml',rate:27.85,mrp:29,  barcode:''},
+            {id:'m7',name:'Shakti 1Lt', rate:55.70, mrp:58,  barcode:''}
+          ]},
+          {id:'cow',   name:'Cow Milk', items:[
+            {id:'m8',name:'Cow 500ml',  rate:25.85, mrp:27,  barcode:''},
+            {id:'m9',name:'Cow 1Lt',    rate:51.70, mrp:54,  barcode:''}
+          ]}
+        ]},
+        {id:'lassi',name:'Lassi',emoji:'🥤',subcats:[
+          {id:'ls1',name:'',items:[{id:'l1',name:'Lassi',rate:8.92,mrp:10,barcode:''}]}
+        ]},
+        {id:'dahipouch',name:'Dahi Pouch',emoji:'🫙',subcats:[
+          {id:'dp0',name:'',items:[
+            {id:'dp1',name:'Dahi 200g',rate:18.20,mrp:20,barcode:''},
+            {id:'dp2',name:'Dahi 390g',rate:31.89,mrp:35,barcode:''},
+            {id:'dp3',name:'Dahi 800g',rate:63.78,mrp:70,barcode:''},
+            {id:'dp4',name:'Dahi 1kg', rate:72.00,mrp:79,barcode:''}
+          ]}
+        ]},
+        {id:'dahicup',name:'Dahi Cup',emoji:'🥣',subcats:[
+          {id:'dc0',name:'',items:[
+            {id:'dc1',name:'Cup 85g', rate:9.00, mrp:10,barcode:''},
+            {id:'dc2',name:'Cup 200g',rate:21.50,mrp:24,barcode:''},
+            {id:'dc3',name:'Cup 400g',rate:42.10,mrp:47,barcode:''}
+          ]}
+        ]},
+        {id:'dahibucket',name:'Dahi Bucket',emoji:'🪣',subcats:[
+          {id:'db0',name:'',items:[
+            {id:'db1',name:'Bucket 1kg', rate:100.00,mrp:110, barcode:''},
+            {id:'db2',name:'Bucket 2kg', rate:180.00,mrp:200, barcode:''},
+            {id:'db3',name:'Bucket 5kg', rate:420.00,mrp:450, barcode:''},
+            {id:'db4',name:'Bucket 15kg',rate:1215.00,mrp:1300,barcode:''}
+          ]}
+        ]},
+        {id:'paneer',name:'Paneer',emoji:'🧀',subcats:[
+          {id:'pn0',name:'',items:[
+            {id:'pn1',name:'Paneer 200g',rate:85.00,mrp:95, barcode:''},
+            {id:'pn2',name:'Paneer 1kg', rate:420.00,mrp:460,barcode:''}
+          ]}
+        ]}
+      ]
+    },
+    {
+      id:'nif', name:'NIF', sub:'Sharma Distributor', logo:'', color:'#C62828',
+      cats:[
+        {id:'milk',name:'Milk',emoji:'🥛',subcats:[
+          {id:'fcm',name:'FCM परफेक्ट मजा',items:[
+            {id:'n1',name:'FCM मजा 6000ml',rate:387.60,mrp:402,barcode:''},
+            {id:'n2',name:'FCM मजा 1000ml',rate:62.70,mrp:65,barcode:''},
+            {id:'n3',name:'FCM मजा 500ml', rate:31.85,mrp:33,barcode:''},
+            {id:'n4',name:'FCM मजा 250ml', rate:18.20,mrp:20,barcode:''}
+          ]},
+          {id:'shakti',name:'शक्ति प्लस',items:[
+            {id:'n5',name:'शक्ति 6000ml',rate:339.60,mrp:354,barcode:''},
+            {id:'n6',name:'शक्ति 1000ml',rate:54.70,mrp:57,barcode:''},
+            {id:'n7',name:'शक्ति 500ml', rate:27.85,mrp:29,barcode:''},
+            {id:'n8',name:'शक्ति 150ml', rate:8.75, mrp:10,barcode:''}
+          ]},
+          {id:'cow',name:'गाय का दूध',items:[
+            {id:'n9',name:'गाय दूध 6000ml',rate:321.60,mrp:336,barcode:''},
+            {id:'n10',name:'गाय दूध 1000ml',rate:51.70,mrp:54,barcode:''},
+            {id:'n11',name:'गाय दूध 500ml', rate:25.85,mrp:27,barcode:''}
+          ]}
+        ]},
+        {id:'lassi',name:'छाछ/लस्सी',emoji:'🥤',subcats:[
+          {id:'ls0',name:'',items:[
+            {id:'l1',name:'चटपटी छाछ 240ml',     rate:9.00,mrp:10,barcode:''},
+            {id:'l2',name:'मैंगो लस्सी 130ml',   rate:8.90,mrp:10,barcode:''},
+            {id:'l3',name:'केसरिया लस्सी 130ml', rate:8.90,mrp:10,barcode:''},
+            {id:'l4',name:'रोज़ लस्सी 130ml',    rate:8.90,mrp:10,barcode:''}
+          ]}
+        ]},
+        {id:'dahi',name:'दही',emoji:'🍮',subcats:[
+          {id:'bucket',name:'दही बकेट',items:[
+            {id:'d1',name:'दही बकेट 1kg', rate:105.80,mrp:115, barcode:''},
+            {id:'d2',name:'दही बकेट 5kg', rate:493.50,mrp:525, barcode:''},
+            {id:'d3',name:'दही बकेट 15kg',rate:1421.10,mrp:1500,barcode:''}
+          ]},
+          {id:'pouch',name:'दही पाउच',items:[
+            {id:'d4',name:'दही पाउच 200g',rate:18.20,mrp:18.20,barcode:''},
+            {id:'d5',name:'दही पाउच 1kg', rate:68.22,mrp:72,   barcode:''},
+            {id:'d6',name:'दही पाउच 400g',rate:29.15,mrp:32,   barcode:''}
+          ]},
+          {id:'cup',name:'दही कप/अन्य',items:[
+            {id:'d7',name:'दही कप 80g',    rate:9.00, mrp:10,barcode:''},
+            {id:'d8',name:'मिष्ठी दही 80g',rate:13.50,mrp:15,barcode:''},
+            {id:'d9',name:'मीठा दही 90g',  rate:9.00, mrp:10,barcode:''}
+          ]}
+        ]}
+      ]
+    }
+  ]
+};
+
+var UNIT_OPTIONS = ['Pic','Crate','Kg','Box','Packet'];
+var COLOR_PRESETS = ['#1565C0','#C62828','#2E7D32','#6A1B9A','#E65100','#00838F','#37474F','#AD1457'];
+
+// ══════════════════════════════
+//  STATE
+// ══════════════════════════════
+var DB, curComp, curOrder=[], tempQ={}, tempU={}, catLevel=1, catCurId='', subCurId='';
+var curMsg='', editCatId='', editSubCatId='', editProdId='', scanStream=null;
+
+// ══════════════════════════════
+//  STORAGE
+// ══════════════════════════════
+function loadDB(){
+  try{ var s=localStorage.getItem('dairyDB2'); DB=s?JSON.parse(s):JSON.parse(JSON.stringify(DEFAULT)); }
+  catch(e){ DB=JSON.parse(JSON.stringify(DEFAULT)); }
+  document.getElementById('shopNameInput').value=DB.shopName||'SHANTI KIRANA';
+}
+function saveDB(){ localStorage.setItem('dairyDB2',JSON.stringify(DB)); }
+function uid(){ return '_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5); }
+
+document.getElementById('shopNameInput').oninput=function(){ DB.shopName=this.value; saveDB(); };
+
+// ══════════════════════════════
+//  HOME
+// ══════════════════════════════
+function renderHome(){
+  var el=document.getElementById('companyList'), h='';
+  DB.companies.forEach(function(c){
+    var logoHtml = c.logo
+      ? '<div class="cc-logo"><img src="'+c.logo+'" alt="logo"></div>'
+      : '<div class="cc-logo" style="background:'+c.color+'20;color:'+c.color+';font-size:22px;font-weight:900;">'+c.name.slice(0,2)+'</div>';
+    h+='<div class="company-card" style="border-left-color:'+c.color+';" data-id="'+c.id+'">'+
+      logoHtml+
+      '<div class="cc-info"><div class="cc-name">'+c.name+'</div><div class="cc-sub">'+c.sub+'</div></div>'+
+      '<span class="cc-arrow">›</span></div>';
+  });
+  el.innerHTML=h;
+  document.querySelectorAll('.company-card').forEach(function(card){
+    card.onclick=function(){ openCompany(card.getAttribute('data-id')); };
+  });
+}
+document.getElementById('addCompanyBtn').onclick=function(){ openAddCompany(); };
+
+// ══════════════════════════════
+//  COMPANY
+// ══════════════════════════════
+function openCompany(id){
+  curComp=DB.companies.find(function(c){ return c.id===id; });
+  if(!curComp) return;
+  curOrder=[];
+  var cc=curComp.color;
+  document.getElementById('s-company').style.setProperty('--cc',cc);
+  document.getElementById('orderBottom').style.setProperty('--cc',cc);
+  document.getElementById('compHdr').style.background=cc;
+  document.getElementById('compTitle').textContent=curComp.name;
+  document.getElementById('rcptBtn').style.background=cc;
+  showScreen('s-company');
+  switchTab('order');
+  renderOrder();
+}
+function goHome(){ showScreen('s-home'); document.getElementById('orderBottom').style.display='none'; renderHome(); }
+
+function switchTab(t){
+  document.getElementById('tab-order-btn').className='tab'+(t==='order'?' on':'');
+  document.getElementById('tab-inv-btn').className='tab'+(t==='inv'?' on':'');
+  document.getElementById('tab-order').className='tab-content'+(t==='order'?' on':'');
+  document.getElementById('tab-inv').className='tab-content'+(t==='inv'?' on':'');
+  document.getElementById('orderBottom').style.display=(t==='order'?'block':'none');
+  if(t==='inv') renderInventory();
+}
+
+// ══════════════════════════════
+//  ORDER
+// ══════════════════════════════
+document.getElementById('addProductBtn').onclick=function(){ openCatModal(); };
+document.getElementById('scanBtn').onclick=function(){ openScanModal(); };
+
+function openCatModal(){
+  tempQ={}; tempU={};
+  catLevel=1; catCurId=''; subCurId='';
+  buildCatList();
+  openMod('catModal');
+}
+
+function buildCatList(){
+  document.getElementById('catTitle').textContent='Category चुनें';
+  document.getElementById('catBack').style.visibility='hidden';
+  var h='';
+  curComp.cats.forEach(function(cat){
+    h+='<div class="crow" data-id="'+cat.id+'"><span style="font-size:22px">'+cat.emoji+'</span><span>'+cat.name+'</span><span class="carr">›</span></div>';
+  });
+  document.getElementById('catBody').innerHTML=h;
+  document.getElementById('catBody').scrollTop=0;
+  document.querySelectorAll('#catBody .crow').forEach(function(row){
+    row.onclick=function(){ catCurId=row.getAttribute('data-id'); buildSubOrItems(); };
+  });
+}
+
+function buildSubOrItems(){
+  var cat=curComp.cats.find(function(c){ return c.id===catCurId; });
+  if(!cat) return;
+  // Check if has meaningful subcats (more than one, or has name)
+  var hasNamedSubs=cat.subcats.some(function(s){ return s.name!==''; });
+  if(hasNamedSubs && cat.subcats.length>1){
+    catLevel=2;
+    document.getElementById('catTitle').textContent=cat.emoji+' '+cat.name;
+    document.getElementById('catBack').style.visibility='visible';
+    var h='';
+    cat.subcats.forEach(function(sub){
+      h+='<div class="crow" data-id="'+sub.id+'"><span style="font-size:20px">📂</span><span>'+sub.name+'</span><span class="carr">›</span></div>';
+    });
+    document.getElementById('catBody').innerHTML=h;
+    document.getElementById('catBody').scrollTop=0;
+    document.querySelectorAll('#catBody .crow').forEach(function(row){
+      row.onclick=function(){ subCurId=row.getAttribute('data-id'); buildItems(); };
+    });
+  } else {
+    catLevel=2;
+    subCurId=cat.subcats[0]?cat.subcats[0].id:'';
+    buildItems();
+  }
+}
+
+function buildItems(){
+  var cat=curComp.cats.find(function(c){ return c.id===catCurId; });
+  var sub=cat?cat.subcats.find(function(s){ return s.id===subCurId; }):null;
+  var items=sub?sub.items:(cat&&cat.subcats[0]?cat.subcats[0].items:[]);
+  catLevel=3;
+  document.getElementById('catTitle').textContent=(cat?cat.name:'');
+  document.getElementById('catBack').style.visibility='visible';
+  var h='<div class="subwrap">';
+  items.forEach(function(item){
+    var cur=tempQ[item.id]||'';
+    var curU=tempU[item.id]||'Pic';
+    var unitOpts=UNIT_OPTIONS.map(function(u){ return '<option value="'+u+'"'+(u===curU?' selected':'')+'>'+u+'</option>'; }).join('');
+    h+='<div class="srow">'+
+      '<div class="sleft"><div class="sname">'+item.name+'</div>'+
+      '<div class="srate-info">Rate: ₹'+item.rate.toFixed(2)+'  MRP: ₹'+item.mrp+'</div></div>'+
+      '<div class="qwrap">'+
+        '<button class="qm" data-iid="'+item.id+'" data-d="-1">−</button>'+
+        '<input class="qn" type="number" min="0" placeholder="" value="'+cur+'" id="qn_'+item.id+'" data-iid="'+item.id+'">'+
+        '<button class="qp" data-iid="'+item.id+'" data-d="1">+</button>'+
+        '<select class="unit-sel" id="qu_'+item.id+'" data-iid="'+item.id+'">'+unitOpts+'</select>'+
+      '</div></div>';
+  });
+  h+='<button class="addbtn" id="addToOrderBtn">✅ Order में Add करें</button></div>';
+  document.getElementById('catBody').innerHTML=h;
+  document.getElementById('catBody').scrollTop=0;
+  document.querySelectorAll('.qm,.qp').forEach(function(btn){
+    btn.onclick=function(){
+      var iid=btn.getAttribute('data-iid'), d=parseInt(btn.getAttribute('data-d'));
+      var el=document.getElementById('qn_'+iid);
+      var v=Math.max(0,(parseInt(el.value)||0)+d);
+      el.value=v; tempQ[iid]=v;
+    };
+  });
+  document.querySelectorAll('.qn').forEach(function(inp){
+    inp.oninput=function(){ tempQ[inp.getAttribute('data-iid')]=Math.max(0,parseInt(inp.value)||0)||''; };
+  });
+  document.querySelectorAll('.unit-sel').forEach(function(sel){
+    sel.onchange=function(){ tempU[sel.getAttribute('data-iid')]=sel.value; };
+  });
+  document.getElementById('addToOrderBtn').onclick=addToOrder;
+}
+
+function catGoBack(){
+  if(catLevel===3){
+    var cat=curComp.cats.find(function(c){ return c.id===catCurId; });
+    var hasNamedSubs=cat&&cat.subcats.some(function(s){ return s.name!==''; });
+    if(hasNamedSubs&&cat.subcats.length>1){ catLevel=2; buildSubOrItems(); return; }
+  }
+  catLevel=1; buildCatList();
+}
+
+function addToOrder(){
+  var n=0;
+  Object.keys(tempQ).forEach(function(iid){
+    var qty=parseInt(tempQ[iid])||0; if(!qty) return;
+    var unit=tempU[iid]||'Pic';
+    var item=findItem(iid);
+    if(!item) return;
+    var ex=curOrder.find(function(o){ return o.id===iid; });
+    if(ex){ ex.qty+=qty; } else curOrder.push({id:iid,name:item.name,qty:qty,unit:unit,rate:item.rate,mrp:item.mrp});
+    n++;
+  });
+  if(!n){ alert('Qty नहीं डाली!'); return; }
+  closeMod('catModal'); renderOrder();
+}
+
+function findItem(iid){
+  var found=null;
+  curComp.cats.forEach(function(cat){ cat.subcats.forEach(function(sub){ sub.items.forEach(function(it){ if(it.id===iid) found=it; }); }); });
+  return found;
+}
+
+function renderOrder(){
+  var el=document.getElementById('OL'), grand=0, cnt=curOrder.length;
+  if(!cnt){ el.innerHTML='<div class="no-item">कोई product नहीं जोड़ा</div>'; updateRunningTotal(0,0); return; }
+  var h='';
+  curOrder.forEach(function(o,i){
+    var t=o.qty*o.rate; grand+=t;
+    h+='<div class="oitem"><div class="oname"><div class="n">'+o.name+'</div>'+
+      '<div class="i">'+o.qty+' '+o.unit+' | Rate: ₹'+o.rate.toFixed(2)+'</div></div>'+
+      '<div class="ototal">₹'+t.toFixed(2)+'</div>'+
+      '<button class="odel" data-i="'+i+'">✕</button></div>';
+  });
+  el.innerHTML=h;
+  document.querySelectorAll('.odel').forEach(function(btn){
+    btn.onclick=function(){ curOrder.splice(parseInt(btn.getAttribute('data-i')),1); renderOrder(); };
+  });
+  updateRunningTotal(cnt, grand);
+}
+
+function updateRunningTotal(cnt, grand){
+  var el=document.getElementById('runningTotal');
+  if(cnt>0){
+    el.style.display='flex';
+    document.getElementById('rtItems').textContent=cnt;
+    document.getElementById('rtAmount').textContent='₹'+grand.toFixed(2);
+  } else { el.style.display='none'; }
+}
+
+function resetOrder(){ if(confirm('सब clear करें?')){ curOrder=[]; renderOrder(); } }
+
+// ══════════════════════════════
+//  BARCODE SCANNER
+// ══════════════════════════════
+function openScanModal(){
+  document.getElementById('scanManual').value='';
+  document.getElementById('scanStatus').textContent='📷 Camera खोल रहे हैं...';
+  openMod('scanModal');
+  startCamera();
+}
+
+function startCamera(){
+  if(!navigator.mediaDevices){ document.getElementById('scanStatus').textContent='❌ Camera support नहीं है। Manual enter करें।'; return; }
+  navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(function(stream){
+    scanStream=stream;
+    var video=document.getElementById('scanVideo');
+    video.srcObject=stream;
+    video.play();
+    document.getElementById('scanStatus').textContent='📷 Barcode camera के सामने रखें';
+    if('BarcodeDetector' in window){
+      var bd=new BarcodeDetector({formats:['ean_13','ean_8','code_128','qr_code','upc_a']});
+      scanLoop(bd, video);
+    } else { document.getElementById('scanStatus').textContent='⚠️ Auto-scan नहीं होगा। Manual barcode डालें।'; }
+  }).catch(function(){
+    document.getElementById('scanStatus').textContent='❌ Camera नहीं खुला। Manual barcode डालें।';
+  });
+}
+
+function scanLoop(bd, video){
+  if(!scanStream) return;
+  bd.detect(video).then(function(barcodes){
+    if(barcodes.length>0){ handleBarcode(barcodes[0].rawValue); return; }
+    requestAnimationFrame(function(){ scanLoop(bd, video); });
+  }).catch(function(){ requestAnimationFrame(function(){ scanLoop(bd, video); }); });
+}
+
+function stopScan(){
+  if(scanStream){ scanStream.getTracks().forEach(function(t){ t.stop(); }); scanStream=null; }
+  closeMod('scanModal');
+}
+
+function manualBarcode(val){
+  if(val.length>=6) handleBarcode(val.trim());
+}
+
+function handleBarcode(code){
+  var found=null;
+  curComp.cats.forEach(function(cat){ cat.subcats.forEach(function(sub){ sub.items.forEach(function(it){ if(it.barcode&&it.barcode===code) found=it; }); }); });
+  if(found){
+    stopScan();
+    var ex=curOrder.find(function(o){ return o.id===found.id; });
+    if(ex){ ex.qty+=1; renderOrder(); showToast('✅ '+found.name+' ('+ex.qty+') Added!'); }
+    else{ curOrder.push({id:found.id,name:found.name,qty:1,unit:'Pic',rate:found.rate,mrp:found.mrp}); renderOrder(); showToast('✅ '+found.name+' Added!'); }
+  } else {
+    document.getElementById('scanStatus').textContent='❌ "'+code+'" — Product नहीं मिला। Inventory में Barcode add करें।';
+  }
+}
+
+// ══════════════════════════════
+//  MESSAGES
+// ══════════════════════════════
+function fmtDate(){ var n=new Date(); return ('0'+n.getDate()).slice(-2)+'/'+('0'+(n.getMonth()+1)).slice(-2)+'/'+n.getFullYear(); }
+function fmtTime(){ var n=new Date(); return ('0'+n.getHours()).slice(-2)+':'+('0'+n.getMinutes()).slice(-2); }
+
+function buildReceipt(){
+  var lines=['🥛 *'+curComp.name+'*'];
+  if(curComp.sub) lines.push('Distributor: '+curComp.sub);
+  lines.push('━━━━━━━━━━━━━━━━━━━━━━━━');
+  lines.push('📅 '+fmtDate()+'  🕐 '+fmtTime());
+  lines.push('━━━━━━━━━━━━━━━━━━━━━━━━');
+  var grand=0, cnt=0;
+  curOrder.forEach(function(o){
+    var t=o.qty*o.rate; grand+=t; cnt++;
+    lines.push('*'+o.name+'*');
+    lines.push('   '+o.qty+' '+o.unit+'   Rate: ₹'+o.rate.toFixed(2));
+    lines.push('   💰 Total: *₹'+t.toFixed(2)+'*');
+    lines.push('- - - - - - - - - - - -');
+  });
+  lines.push('━━━━━━━━━━━━━━━━━━━━━━━━');
+  lines.push('📦 Items: *'+cnt+'*   💵 Grand Total: *₹'+grand.toFixed(2)+'*');
+  lines.push('━━━━━━━━━━━━━━━━━━━━━━━━');
+  return lines.join('\n');
+}
+
+function buildOrderMsg(){
+  var shop=DB.shopName||'SHANTI KIRANA';
+  var lines=[shop,'📅 '+fmtDate(),'━━━━━━━━━━━━━━━━━━━━━━━━'];
+  curOrder.forEach(function(o,i){
+    lines.push((i+1)+'. '+o.name);
+    lines.push('   MRP: ₹'+o.mrp+'   Qty: '+o.qty+' '+o.unit);
+  });
+  lines.push('━━━━━━━━━━━━━━━━━━━━━━━━');
+  return lines.join('\n');
+}
+
+function showMsg(type){
+  if(!curOrder.length){ alert('पहले product add करें!'); return; }
+  curMsg=type==='receipt'?buildReceipt():buildOrderMsg();
+  var title=type==='receipt'?'🧾 Receipt — '+curComp.name:'📋 Order → WhatsApp';
+  document.getElementById('prevTitle').textContent=title;
+  document.getElementById('prevBubble').textContent=curMsg;
+  document.getElementById('prevOk').style.display='none';
+  document.getElementById('prevCopyBtn').textContent='📋 Copy करें → WhatsApp';
+  document.getElementById('prevCopyBtn').className='prev-copy';
+  openMod('prevModal');
+}
+
+function doCopy(){
+  var txt=curMsg;
+  if(navigator.clipboard){ navigator.clipboard.writeText(txt).then(copied).catch(function(){ fbCopy(txt); }); }
+  else fbCopy(txt);
+}
+function fbCopy(txt){ var ta=document.createElement('textarea');ta.value=txt;ta.style.cssText='position:fixed;top:0;left:0;opacity:0;';document.body.appendChild(ta);ta.focus();ta.select();try{document.execCommand('copy');copied();}catch(e){}document.body.removeChild(ta); }
+function copied(){
+  document.getElementById('prevOk').style.display='block';
+  document.getElementById('prevCopyBtn').textContent='✅ Copied!';
+  document.getElementById('prevCopyBtn').className='prev-copy done';
+  showToast('✅ Copy हो गया!');
+}
+
+function doWhatsApp(){
+  var txt=curMsg;
+  if(navigator.share){ navigator.share({text:txt}).catch(function(){}); }
+  else{ window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank'); }
+}
+
+// ══════════════════════════════
+//  INVENTORY
+// ══════════════════════════════
+function renderInventory(){
+  var h='<div style="padding-bottom:20px">';
+  curComp.cats.forEach(function(cat){
+    h+='<div class="cat-block">'+
+      '<div class="cat-hdr">'+
+        '<span style="font-size:18px;margin-right:8px">'+cat.emoji+'</span>'+
+        '<span class="cat-hdr-name">'+cat.name+'</span>'+
+        '<button class="cat-btn" onclick="openAddSubCat(\''+cat.id+'\')">+ Sub</button>'+
+        '<button class="cat-btn" onclick="openEditCat(\''+cat.id+'\')">✏️</button>'+
+      '</div>';
+    cat.subcats.forEach(function(sub){
+      if(sub.name){ h+='<div class="subcat-hdr"><span class="subcat-name">📂 '+sub.name+'</span>'+
+        '<button class="prod-edit" style="font-size:11px" onclick="openEditSubCat(\''+cat.id+'\',\''+sub.id+'\')">✏️</button></div>'; }
+      sub.items.forEach(function(item){
+        h+='<div class="prod-row"><div style="flex:1"><div class="prod-name">'+item.name+'</div>'+
+          '<div class="prod-rates">Rate: ₹'+item.rate.toFixed(2)+' | MRP: ₹'+item.mrp+(item.barcode?' | 🔢'+item.barcode:'')+'</div></div>'+
+          '<button class="prod-edit" onclick="openEditProd(\''+cat.id+'\',\''+sub.id+'\',\''+item.id+'\')">✏️</button>'+
+          '<button class="prod-del" onclick="quickDelProd(\''+cat.id+'\',\''+sub.id+'\',\''+item.id+'\')">🗑️</button></div>';
+      });
+      h+='<div class="add-row"><button class="add-row-btn" onclick="openAddProd(\''+cat.id+'\',\''+sub.id+'\')">+ Product Add करें</button></div>';
+    });
+    h+='</div>';
+  });
+  h+='<button class="add-cat-btn" onclick="openAddCat()"><span style="font-size:20px">+</span> Category Add करें</button></div>';
+  document.getElementById('invContent').innerHTML=h;
+}
+
+// Category
+function openAddCat(){ editCatId=''; document.getElementById('catEditTitle').textContent='Category Add'; document.getElementById('catName').value=''; document.getElementById('catEmoji').value='📦'; document.getElementById('delCatBtn').style.display='none'; openMod('catEditModal'); }
+function openEditCat(cid){ editCatId=cid; var cat=curComp.cats.find(function(c){ return c.id===cid; }); document.getElementById('catEditTitle').textContent='Category Edit'; document.getElementById('catName').value=cat.name; document.getElementById('catEmoji').value=cat.emoji; document.getElementById('delCatBtn').style.display='block'; openMod('catEditModal'); }
+function saveCat(){ var name=document.getElementById('catName').value.trim(),emoji=document.getElementById('catEmoji').value.trim()||'📦'; if(!name){ alert('नाम डालें!'); return; } if(editCatId){ var cat=curComp.cats.find(function(c){ return c.id===editCatId; }); if(cat){ cat.name=name; cat.emoji=emoji; } } else curComp.cats.push({id:uid(),name:name,emoji:emoji,subcats:[{id:uid(),name:'',items:[]}]}); saveDB(); closeMod('catEditModal'); renderInventory(); }
+function delCat(){ if(!editCatId||!confirm('Category delete?')) return; curComp.cats=curComp.cats.filter(function(c){ return c.id!==editCatId; }); saveDB(); closeMod('catEditModal'); renderInventory(); }
+
+// SubCategory
+function openAddSubCat(cid){ editCatId=cid; editSubCatId=''; document.getElementById('subCatTitle').textContent='Sub Category Add'; document.getElementById('subCatName').value=''; document.getElementById('delSubCatBtn').style.display='none'; document.getElementById('editSubCatCid').value=cid; openMod('subCatModal'); }
+function openEditSubCat(cid,sid){ editCatId=cid; editSubCatId=sid; var cat=curComp.cats.find(function(c){ return c.id===cid; }); var sub=cat.subcats.find(function(s){ return s.id===sid; }); document.getElementById('subCatTitle').textContent='Sub Category Edit'; document.getElementById('subCatName').value=sub.name; document.getElementById('delSubCatBtn').style.display='block'; document.getElementById('editSubCatCid').value=cid; document.getElementById('editSubCatId').value=sid; openMod('subCatModal'); }
+function saveSubCat(){ var cid=document.getElementById('editSubCatCid').value,sid=document.getElementById('editSubCatId').value||''; var name=document.getElementById('subCatName').value.trim(); if(!name){ alert('नाम डालें!'); return; } var cat=curComp.cats.find(function(c){ return c.id===cid; }); if(sid){ var sub=cat.subcats.find(function(s){ return s.id===sid; }); if(sub) sub.name=name; } else cat.subcats.push({id:uid(),name:name,items:[]}); saveDB(); closeMod('subCatModal'); renderInventory(); }
+function delSubCat(){ var cid=document.getElementById('editSubCatCid').value,sid=document.getElementById('editSubCatId').value; if(!confirm('Sub Category delete?')) return; var cat=curComp.cats.find(function(c){ return c.id===cid; }); if(cat) cat.subcats=cat.subcats.filter(function(s){ return s.id!==sid; }); saveDB(); closeMod('subCatModal'); renderInventory(); }
+
+// Product
+function openAddProd(cid,sid){ editCatId=cid; editSubCatId=sid; editProdId=''; document.getElementById('prodModalTitle').textContent='Product Add करें'; document.getElementById('prodName').value=''; document.getElementById('prodRate').value=''; document.getElementById('prodMrp').value=''; document.getElementById('prodBarcode').value=''; document.getElementById('delProdBtn').style.display='none'; document.getElementById('editProdCatId').value=cid; document.getElementById('editProdSubId').value=sid; openMod('prodModal'); }
+function openEditProd(cid,sid,pid){ editCatId=cid; editSubCatId=sid; editProdId=pid; var cat=curComp.cats.find(function(c){ return c.id===cid; }); var sub=cat.subcats.find(function(s){ return s.id===sid; }); var item=sub.items.find(function(i){ return i.id===pid; }); document.getElementById('prodModalTitle').textContent='Product Edit करें'; document.getElementById('prodName').value=item.name; document.getElementById('prodRate').value=item.rate; document.getElementById('prodMrp').value=item.mrp; document.getElementById('prodBarcode').value=item.barcode||''; document.getElementById('delProdBtn').style.display='block'; document.getElementById('editProdCatId').value=cid; document.getElementById('editProdSubId').value=sid; document.getElementById('editProdId').value=pid; openMod('prodModal'); }
+function saveProd(){ var cid=document.getElementById('editProdCatId').value,sid=document.getElementById('editProdSubId').value,pid=document.getElementById('editProdId').value; var name=document.getElementById('prodName').value.trim(),rate=parseFloat(document.getElementById('prodRate').value)||0,mrp=parseFloat(document.getElementById('prodMrp').value)||0,barcode=document.getElementById('prodBarcode').value.trim(); if(!name){ alert('नाम डालें!'); return; } var cat=curComp.cats.find(function(c){ return c.id===cid; }); var sub=cat.subcats.find(function(s){ return s.id===sid; }); if(pid){ var item=sub.items.find(function(i){ return i.id===pid; }); if(item){ item.name=name; item.rate=rate; item.mrp=mrp; item.barcode=barcode; } } else sub.items.push({id:uid(),name:name,rate:rate,mrp:mrp,barcode:barcode}); saveDB(); closeMod('prodModal'); renderInventory(); }
+function delProd(){ var cid=document.getElementById('editProdCatId').value,sid=document.getElementById('editProdSubId').value,pid=document.getElementById('editProdId').value; if(!confirm('Delete?')) return; var cat=curComp.cats.find(function(c){ return c.id===cid; }); var sub=cat.subcats.find(function(s){ return s.id===sid; }); if(sub) sub.items=sub.items.filter(function(i){ return i.id!==pid; }); saveDB(); closeMod('prodModal'); renderInventory(); }
+function quickDelProd(cid,sid,pid){ if(!confirm('Delete?')) return; var cat=curComp.cats.find(function(c){ return c.id===cid; }); var sub=cat?cat.subcats.find(function(s){ return s.id===sid; }):null; if(sub) sub.items=sub.items.filter(function(i){ return i.id!==pid; }); saveDB(); renderInventory(); }
+
+// Company
+function openAddCompany(){ resetCompForm(); document.getElementById('compModalTitle').textContent='Company Add'; document.getElementById('editCompId').value=''; document.getElementById('delCompBtn').style.display='none'; openMod('compModal'); }
+function openEditCompany(){ if(!curComp) return; document.getElementById('compModalTitle').textContent='Company Edit'; document.getElementById('editCompId').value=curComp.id; document.getElementById('compName').value=curComp.name; document.getElementById('compSub').value=curComp.sub||''; syncColor(curComp.color); if(curComp.logo){ document.getElementById('logoPreview').src=curComp.logo; document.getElementById('logoPreview').style.display='block'; document.getElementById('logoPlaceholder').style.display='none'; } else resetLogoUI(); document.getElementById('delCompBtn').style.display='block'; openMod('compModal'); }
+function resetCompForm(){ document.getElementById('compName').value=''; document.getElementById('compSub').value=''; syncColor('#2E7D32'); resetLogoUI(); }
+function resetLogoUI(){ document.getElementById('logoPreview').style.display='none'; document.getElementById('logoPlaceholder').style.display='flex'; document.getElementById('logoPlaceholder').textContent='🏢'; }
+
+function handleLogo(input){
+  if(!input.files||!input.files[0]) return;
+  var reader=new FileReader();
+  reader.onload=function(e){
+    var src=e.target.result;
+    document.getElementById('logoPreview').src=src;
+    document.getElementById('logoPreview').style.display='block';
+    document.getElementById('logoPlaceholder').style.display='none';
+  };
+  reader.readAsDataURL(input.files[0]);
+}
+
+function saveComp(){
+  var id=document.getElementById('editCompId').value;
+  var name=document.getElementById('compName').value.trim();
+  var sub=document.getElementById('compSub').value.trim();
+  var color=document.getElementById('compColor').value||'#2E7D32';
+  var logoImg=document.getElementById('logoPreview');
+  var logo=logoImg.style.display!=='none'?logoImg.src:'';
+  if(!name){ alert('Company नाम डालें!'); return; }
+  if(id){
+    var comp=DB.companies.find(function(c){ return c.id===id; });
+    if(comp){ comp.name=name; comp.sub=sub; comp.color=color; comp.logo=logo; }
+    if(curComp&&curComp.id===id){ curComp.name=name; curComp.sub=sub; curComp.color=color; curComp.logo=logo; }
+  } else DB.companies.push({id:uid(),name:name,sub:sub,logo:logo,color:color,cats:[]});
+  saveDB(); closeMod('compModal');
+  if(id) openCompany(id); else { goHome(); renderHome(); }
+}
+function delComp(){
+  var id=document.getElementById('editCompId').value;
+  if(!id||!confirm('Company delete करें? सारा data जाएगा!')) return;
+  DB.companies=DB.companies.filter(function(c){ return c.id!==id; });
+  saveDB(); closeMod('compModal'); goHome(); renderHome();
+}
+
+// Color picker
+function syncColor(val){ document.getElementById('compColor').value=val; document.getElementById('compColorHex').value=val; }
+function syncHex(val){ if(/^#[0-9A-Fa-f]{6}$/.test(val)) document.getElementById('compColor').value=val; }
+
+function buildColorPresets(){
+  var h='';
+  COLOR_PRESETS.forEach(function(c){
+    h+='<div onclick="syncColor(\''+c+'\')" style="width:32px;height:32px;background:'+c+';border-radius:8px;cursor:pointer;flex-shrink:0;border:2px solid #eee;"></div>';
+  });
+  document.getElementById('colorPresets').innerHTML=h;
+}
+
+// ══════════════════════════════
+//  UTILITIES
+// ══════════════════════════════
+function showScreen(id){ document.querySelectorAll('.screen').forEach(function(s){ s.className='screen'; }); document.getElementById(id).className='screen active'; }
+function openMod(id){ document.getElementById(id).className=(id==='prevModal'?'prev-overlay':'overlay')+' on'; }
+function closeMod(id){ document.getElementById(id).className=(id==='prevModal'?'prev-overlay':'overlay'); if(id==='scanModal') stopScan(); }
+function bgClose(e,id){ if(e.target===document.getElementById(id)) closeMod(id); }
+function showToast(msg){ var t=document.getElementById('TT'); t.textContent=msg||'✅ Done!'; t.style.display='block'; setTimeout(function(){ t.style.display='none'; },3000); }
+
+// ══════════════════════════════
+//  INIT
+// ══════════════════════════════
+loadDB();
+renderHome();
+buildColorPresets();
+document.getElementById('orderBottom').style.display='none';
+</script>
+</body>
+</html>
